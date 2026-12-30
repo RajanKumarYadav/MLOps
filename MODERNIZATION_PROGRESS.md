@@ -81,6 +81,36 @@ f1: 0.587
 200 [('A17', 'Negative'), ('B04', 'Negative'), ('C22', 'Positive')]
 ```
 
+## Session 3 teaching materials — complete
+
+Added the Session 3 instructor guide, exercises, solutions and quiz. Ran the six shell blocks from SOLUTIONS.md against local Docker with a warm build cache. The empty-object failure was deliberate. Both image IDs matched, B still answered after A was removed, and the two containers and exercise tag were removed. Selected output follows.
+
+```text
+Session 3: 4 guides, 6 matched exercises and solutions, 10 questions and explanations, local links resolved
+/app learner
+127.0.0.1:15081
+{"status":"ok"}
+learner
+['app.py', 'diabetes.csv', 'model_diabetes_prediction.joblib', 'requirements.txt', 'train.py']
+#11 [7/7] RUN python train.py
+#11 CACHED
+HTTP/1.1 400 BAD REQUEST
+{"error":"Expected a JSON object with a non-empty 'data' array."}
+{"predictions":["Negative"]}
+docker inspect --format "{{.Image}}" s3-course-a s3-course-b
+sha256:62f978730c87da3d24143530f6ee4f9497ee41de16f4b2b084009ec647836bfa
+sha256:62f978730c87da3d24143530f6ee4f9497ee41de16f4b2b084009ec647836bfa
+docker rm s3-course-a
+s3-course-a
+curl -fsS http://127.0.0.1:15082/health
+{"status":"ok"}
+docker rm s3-course-b
+s3-course-b
+Untagged: s3-course:lab
+```
+
+No reproducible lab bug surfaced in the Session 1–3 exercises. The Windows Jupyter warnings were environmental. The API exercises used Flask's in-process client and the Docker lab used local HTTP. The exercise commands were not separately run in every supported shell.
+
 ## Next action
 
-Prepare and test Session 3 against its actual Docker build context. Keep all commits local.
+The requested Phase 5 and 6 materials for Sessions 1–3 are complete. Keep the commits local pending review. Further sessions, publication, merges and cloud work are outside this task.
