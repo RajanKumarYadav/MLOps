@@ -38,6 +38,26 @@ test_app.py ...                                                          [100%]
 ============================== 3 passed in 3.79s ==============================
 ```
 
+## Session 1 teaching materials — complete
+
+Added the instructor guide, exercises, solutions and quiz under Session_1_Lab. Ran the original notebook and six extra solution cells in a temporary directory with a copy of the CSV. The Windows kernel printed ZMQ transport warnings. Selected output follows.
+
+```text
+ROC-AUC: 0.838
+Reload verified
+130 20 39 42
+precision=0.677 recall=0.519
+training means match True
+full means match False
+ValueError True
+recovered 231
+0.50 FP=20 FN=39 recall=0.519 cost=137
+0.35 FP=31 FN=24 recall=0.704 cost=103
+AUC=0.838
+Session 1: 4 guides, 6 matched exercises and solutions, 10 questions and explanations, local links resolved
+All six solution blocks match the executed cells.
+```
+
 ## Next action
 
-Both directory checks are complete. Keep the verification commits local pending approval for any push or merge. No Azure resources are needed for these checks.
+Prepare the Session 2 materials from the Flask app and verify the solutions in a scratch copy. Keep all commits local.
