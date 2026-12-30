@@ -111,6 +111,44 @@ Untagged: s3-course:lab
 
 No reproducible lab bug surfaced in the Session 1–3 exercises. The Windows Jupyter warnings were environmental. The API exercises used Flask's in-process client and the Docker lab used local HTTP. The exercise commands were not separately run in every supported shell.
 
+## Phase 9 — local capstone complete
+
+Added [Capstone_Project](Capstone_Project/README.md), its [optional deployment workshop](Capstone_Project/DEPLOYMENT.md), [rubric](Capstone_Project/RUBRIC.md) and reference implementation. Adapted the session code inside the new directory. The core needs Python only. The sample workflow stays inactive in the course repository and its Azure gate defaults to false.
+
+Two training runs used the same split. Each retrieved its own registered model and compared all 231 test predictions before export. Selected output from training, model replay, tests and workflow checks follows.
+
+```text
+No broken requirements found.
+Train 537 | test 231
+accuracy=0.749 precision=0.695 recall=0.506 f1=0.586
+Verified models:/capstone_diabetes/1 | run cc02481a345e4462b871d88ea5a66af2
+Train 537 | test 231
+accuracy=0.745 precision=0.677 recall=0.519 f1=0.587
+Verified models:/capstone_diabetes/2 | run 259598e3fbf6478c97821bfd875df20e
+6 passed in 7.12s
+Labeled replay: accuracy=0.745 recall=0.519
+baseline: shift=0.002 SD positive_rate=0.268 OK
+simulated: shift=1.278 SD positive_rate=0.567 REVIEW
+All checks passed!
+actionlint exit 0
+7 Python files parsed
+Deployment Service ['ci', 'deploy']
+```
+
+The local Flask process, Gunicorn container and temporary Minikube deployment returned the same metadata and sample label. The local invalid-body check intentionally produced HTTP 400. Selected HTTP and deployment output follows.
+
+```text
+400 {"error":"Expected a JSON object with a non-empty 'data' array."}
+deployment "diabetes-capstone" successfully rolled out
+pod/diabetes-capstone-c86968fc8-tw56v   1/1     Running   0          7s
+/health 200 {'status': 'ok'}
+/version 200 {'data_sha256': 'd765aa828a47e8d3ba2f4de925891be77803fd0e9568d7c213cdf10c8e83d0b2', 'model_uri': 'models:/capstone_diabetes/2', 'run_id': '259598e3fbf6478c97821bfd875df20e'}
+/diabetesPrediction 200 {'predictions': ['Negative']}
+* Removed all traces of the "capstone-review-1230" cluster.
+```
+
+The local database and release are ignored by Git. Removed the test container, image tag, archive and disposable cluster. MLflow emitted an integer schema advisory and Minikube warned about Docker's default context. The live checks above completed. Hosted GitHub Actions and Azure were not run.
+
 ## Next action
 
-The requested Phase 5 and 6 materials for Sessions 1–3 are complete. Keep the commits local pending review. Further sessions, publication, merges and cloud work are outside this task.
+Review the capstone locally using the student milestones. Keep changes local pending approval for any publication, merge or cloud work.

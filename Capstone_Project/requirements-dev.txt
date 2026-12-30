@@ -1,0 +1,5 @@
+-r requirements.txt
+mlflow==3.19.0
+skops==0.16.0
+pytest==9.2.0
+ruff==0.17.8
