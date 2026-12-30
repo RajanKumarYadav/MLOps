@@ -20,6 +20,24 @@ GET /health 200 {'status': 'ok'}
 POST /diabetesPrediction 200 {'predictions': ['Negative']}
 ```
 
+## Session 10 — complete
+
+Commit `70be401` also replaced the Git link at `Session_10_Lab/DeployMLAppViaAzureWebAppGitHubActions`. The directory already contained ten regular files. Repeated the tree and index checks, exported the app with `git archive`, ran `python train.py`, checked the workflow path and ran `python -m pytest -q -v`. Selected output follows.
+
+```text
+160000 commit e05c53b1eb53e80187f3b2651a79a7a170627caa  Session_10_Lab/DeployMLAppViaAzureWebAppGitHubActions
+040000 tree e9fded9cc5980347f6b33c45b341f2dbe66dbace  Session_10_Lab/DeployMLAppViaAzureWebAppGitHubActions
+Index: 10 regular files (100644)
+accuracy: 0.745
+precision: 0.677
+recall: 0.519
+f1: 0.587
+Export includes .github/workflows/deploy-azure-webapp.yml
+collected 3 items
+test_app.py ...                                                          [100%]
+============================== 3 passed in 3.79s ==============================
+```
+
 ## Next action
 
-Verify the Session 10 app directory and run its tests from a clean export.
+Both directory checks are complete. Keep the verification commits local pending approval for any push or merge. No Azure resources are needed for these checks.
