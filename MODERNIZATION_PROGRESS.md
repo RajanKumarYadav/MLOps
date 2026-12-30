@@ -58,6 +58,29 @@ Session 1: 4 guides, 6 matched exercises and solutions, 10 questions and explana
 All six solution blocks match the executed cells.
 ```
 
+## Session 2 teaching materials — complete
+
+Added the Session 2 instructor guide, exercises, solutions and quiz. Trained in a scratch copy and ran all six Python blocks extracted from SOLUTIONS.md in order with Flask's test client. The 405 and 400 cases were intentional. Selected output follows.
+
+```text
+Session 2: 4 guides, 6 matched exercises and solutions, 10 questions and explanations, local links resolved
+accuracy: 0.745
+precision: 0.677
+recall: 0.519
+f1: 0.587
+8 True
+8 True
+200 {'status': 'ok'}
+405 True
+200 {'predictions': ['Negative']}
+400 data[0] must be an object.
+400 data[0].Age must be a finite number.
+200 ['Negative', 'Positive'] True
+200 ['Positive', 'Negative'] True
+400 {'error': 'data[1].Age must be a finite number.'}
+200 [('A17', 'Negative'), ('B04', 'Negative'), ('C22', 'Positive')]
+```
+
 ## Next action
 
-Prepare the Session 2 materials from the Flask app and verify the solutions in a scratch copy. Keep all commits local.
+Prepare and test Session 3 against its actual Docker build context. Keep all commits local.
