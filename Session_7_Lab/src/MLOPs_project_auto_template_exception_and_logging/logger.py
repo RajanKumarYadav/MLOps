@@ -1,16 +1,15 @@
 import logging
-import os
 from datetime import datetime
 
-LOG_FILE=f"{datetime.now().strftime('%m_%d_%Y_%H_%M_%S')}.log"
-log_path=os.path.join(os.getcwd(),"logs",LOG_FILE)
-os.makedirs(log_path,exist_ok=True)
+from .utils import ROOT
 
-LOG_FILE_PATH=os.path.join(log_path,LOG_FILE)
+directory = ROOT / "logs"
+directory.mkdir(exist_ok=True)
+LOG_FILE_PATH = directory / datetime.now().strftime("%Y%m%d-%H%M%S-%f.log")
 
-logging.basicConfig(
-    filename=LOG_FILE_PATH,
-    format="[ %(asctime)s ] %(lineno)d %(name)s - %(levelname)s - %(message)s",
-    level=logging.INFO,
-)
-
+# Keep the lab's messages separate from Flask and Gunicorn handlers.
+logger = logging.getLogger("diabetes")
+logger.setLevel(logging.INFO)
+handler = logging.FileHandler(LOG_FILE_PATH, encoding="utf-8")
+handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+logger.addHandler(handler)

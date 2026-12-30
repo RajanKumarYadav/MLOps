@@ -1,0 +1,2 @@
+# Exercise: copy Session 6's NodePort Service here and match your new pod label.
+# Keep port 80 mapped to targetPort 5000. These comments alone create no resource.

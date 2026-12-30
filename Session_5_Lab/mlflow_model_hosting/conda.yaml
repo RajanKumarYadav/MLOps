@@ -1,10 +1,13 @@
-name: mlflow-env
+name: mlops-session-5
 channels:
-  - defaults
+  - conda-forge
 dependencies:
-  - python=3.8
-  - scikit-learn
-  - pandas
-  - mlflow
+  - python=3.12
+  - pip
   - pip:
-      - joblib
+      - joblib==1.6.0
+      - numpy==2.6.0
+      - pandas==3.1.2
+      - scikit-learn==1.10.0
+      - mlflow==3.19.0
+      - skops==0.16.0

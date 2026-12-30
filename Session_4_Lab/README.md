@@ -1,47 +1,129 @@
-# Session 4: MLflow Experiment Tracking
+# Session 4 — Compare experiments with MLflow
 
-Train a decision tree to predict `median_house_value` from the numeric columns in the bundled housing dataset. Compare two tree depths on the same 20% test split. Each run logs its parameters, test mean squared error (MSE), and a model that includes the median imputer for missing bedroom counts.
+**Track two housing-price regression runs in 35 minutes.**
 
-## Install MLflow on Windows
+## Learning objectives
 
-### Using Python and pip
+- Change a project parameter without editing code.
+- Log MSE, RMSE and a fitted imputation pipeline.
+- Compare metrics while keeping a split fixed.
 
-With 64-bit Python 3.11 and the Windows Python launcher installed, open Command Prompt in the repository root:
+## Flow
 
-```bat
-cd Session_4_Lab\mlflow_experiment_tracking
-py -3.11 -m venv .venv
-.venv\Scripts\activate.bat
-python -m pip install mlflow==2.12.2 pandas==2.0.3 scikit-learn==1.3.0
-mlflow --version
+```text
+Housing.csv -> training medians -> decision tree -> held-out error
+MLproject -> MLflow run -> SQLite metadata + local model files -> UI
 ```
 
-Expect `mlflow, version 2.12.2`. Continue to **Run the lab** below. For later sessions, activate the existing environment from the project directory with `.venv\Scripts\activate.bat`.
+## Why this matters in MLOps
 
-### Using Conda (optional alternative)
+Session 3 made one model portable. Here you record which settings produced it, preparing for registration in Session 5.
 
-Open Command Prompt in the repository root and run `conda --version`. If Windows does not recognize `conda`, open Anaconda Prompt and navigate to the repository root.
+## Prerequisites and files
 
-Run these commands for first-time setup. The `conda env create` command reads `conda.yaml` and installs MLflow 2.12.2, pandas, and scikit-learn into the lab environment.
+Python 3.12, Git and basic regression concepts. Use one environment path below. See the [course setup](../README.md#setup).
 
-```bat
-cd Session_4_Lab\mlflow_experiment_tracking
+| File or folder | Purpose |
+| ---|--- |
+| `mlflow_experiment_tracking/MLproject` | Parameter defaults and command |
+| `train.py` | Numeric baseline, training and logging |
+| `data/Housing.csv` | Target median_house_value and housing predictors |
+| `requirements.txt` and `conda.yaml` | pip and Conda environments |
+
+## Step-by-step implementation
+
+Start in the repository root. Commands work in PowerShell, CMD and macOS/Linux shells unless marked. Use the activated course environment in each Python terminal.
+
+1. Install in the course environment.
+
+```sh
+cd Session_4_Lab/mlflow_experiment_tracking
+python -m pip install -r requirements.txt
+```
+
+Optional Conda route from that same folder in a fresh Conda terminal, in place of pip
+
+```sh
 conda env create -f conda.yaml
-conda activate mlflow-env
-mlflow --version
+conda activate mlops-session-4
 ```
 
-The version check should print `mlflow, version 2.12.2`. If you already created `mlflow-env`, skip the creation command. If the version check fails after activation, run `conda env update -n mlflow-env -f conda.yaml` from the project directory, then check again.
+2. Pin the tracking location in this terminal. Stay in this directory so the relative SQLite path always identifies the same database.
 
-## Run the lab
+PowerShell
 
-Run both experiments in the same terminal after activating your chosen environment. The `--env-manager local` flag tells MLflow to use that environment. Use a fresh tracking directory because the bundled `mlruns` examples contain artifact paths from the original checkout.
+```powershell
+$env:MLFLOW_TRACKING_URI = "sqlite:///mlflow.db"
+```
+
+CMD
 
 ```bat
-set "MLFLOW_TRACKING_URI=file:///%CD:\=/%/lab-runs"
-mlflow run . --env-manager local --experiment-name "Housing Experiments" -P max_depth=5 -P min_samples_split=2
-mlflow run . --env-manager local --experiment-name "Housing Experiments" -P max_depth=8 -P min_samples_split=2
-mlflow ui --backend-store-uri "%MLFLOW_TRACKING_URI%"
+set "MLFLOW_TRACKING_URI=sqlite:///mlflow.db"
 ```
 
-Open [localhost:5000](http://localhost:5000), select **Housing Experiments**, and compare the two runs. The lower MSE indicates smaller average squared prediction error on this split. Open either run and look under **Artifacts > model** for the saved pipeline. Stop the UI with `Ctrl+C`. To try other settings, use a positive integer for `max_depth` and an integer of at least 2 for `min_samples_split`.
+macOS/Linux
+
+```sh
+export MLFLOW_TRACKING_URI=sqlite:///mlflow.db
+```
+
+3. Compare tree depths. The local environment manager uses the Python you activated. The model drops the text column ocean_proximity and learns missing-value medians on training rows. MLflow records an input example and signature. The serializer trusts two reviewed types used by this fitted tree and imputer.
+
+```sh
+mlflow run . --env-manager local -P max_depth=5 -P min_samples_split=2
+mlflow run . --env-manager local -P max_depth=9 -P min_samples_split=2
+```
+
+4. Start the UI. In [the local dashboard](http://127.0.0.1:5000) open **Experiments → Default**, select both rows and choose **Compare**. Compare `max_depth` with `rmse`. Lower is better on this split. Open a run and inspect its logged model and example input.
+
+```sh
+mlflow server --host 127.0.0.1 --port 5000 --backend-store-uri sqlite:///mlflow.db
+```
+
+## Verify it works
+
+The first run prints `Test RMSE: 74,784.78` and `Test MSE: 5,592,763,202.74`. From another activated terminal in the same project folder, check the saved metrics.
+
+```sh
+python -c "import mlflow; mlflow.set_tracking_uri('sqlite:///mlflow.db'); print(mlflow.search_runs(experiment_ids=['0'])[['params.max_depth','metrics.rmse']].head(2))"
+```
+
+Expect two rows with depths 9 and 5. Their RMSE values should round to 64,598.61 and 74,784.78 respectively. The deeper tree did better on this split.
+
+## Common errors and quick fixes
+
+| Symptom | Fix |
+| ---|--- |
+| No runs | Use the same folder and SQLite URI for training and UI. |
+| Unknown parameter | Use underscores and specify each parameter with -P. |
+| Environment creation error | Activate the pinned environment and use --env-manager local. |
+
+## Cleanup
+
+Stop the UI with Ctrl+C and close the training terminal to clear the URI. Keep the ignored database and model directory together for comparison.
+
+## Self-check quiz and mini-challenge
+
+<details>
+<summary>1. Why impute inside the pipeline?</summary>
+
+Test rows cannot influence the training medians and serving reuses them.
+
+</details>
+
+<details>
+<summary>2. Why examine RMSE?</summary>
+
+It measures error in the target's units. MSE uses squared units.
+
+</details>
+
+<details>
+<summary>3. Why keep the split fixed?</summary>
+
+It isolates the effect of a changed parameter.
+
+</details>
+
+**Optional challenge** Try a larger minimum split size. For real model selection use a validation set and reserve the test set for the final estimate.

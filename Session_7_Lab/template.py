@@ -1,46 +1,51 @@
-import os
+"""Create missing scaffolding beside this script. Supply diabetes.csv separately."""
+
+import json
 from pathlib import Path
-import logging
 
-logging.basicConfig(level=logging.INFO)
-
-project_name="MLOPs_project_auto_template_exception_and_logging"
-
-list_of_files=[
-    f"src/{project_name}/__init__.py",
-    f"src/{project_name}/notebooks/use_case_name.ipynb",
-    f"src/{project_name}/components/__init__.py",
-    f"src/{project_name}/components/data_ingestion.py",
-    f"src/{project_name}/components/data_transformation.py",
-    f"src/{project_name}/components/model_training.py",
-    f"src/{project_name}/components/model_monitering.py",
-    f"src/{project_name}/pipelines/__init__.py",
-    f"src/{project_name}/pipelines/training_pipeline.py",
-    f"src/{project_name}/pipelines/inference_pipeline.py",
-    f"src/{project_name}/exception.py",
-    f"src/{project_name}/logger.py",
-    f"src/{project_name}/utils.py",
+ROOT = Path(__file__).resolve().parent
+FILES = [
+    "requirements.txt",
+    "Dockerfile",
+    ".dockerignore",
+    "src/__init__.py",
+    "src/MLOPs_project_auto_template_exception_and_logging/__init__.py",
+    "src/MLOPs_project_auto_template_exception_and_logging/components/__init__.py",
+    "src/MLOPs_project_auto_template_exception_and_logging/pipelines/__init__.py",
+    "src/MLOPs_project_auto_template_exception_and_logging/utils.py",
+    "src/MLOPs_project_auto_template_exception_and_logging/logger.py",
+    "src/MLOPs_project_auto_template_exception_and_logging/exception.py",
+    "src/MLOPs_project_auto_template_exception_and_logging/components/data_ingestion.py",
+    "src/MLOPs_project_auto_template_exception_and_logging/components/data_transformation.py",
+    "src/MLOPs_project_auto_template_exception_and_logging/components/model_training.py",
+    "src/MLOPs_project_auto_template_exception_and_logging/components/model_monitoring.py",
+    "src/MLOPs_project_auto_template_exception_and_logging/pipelines/training_pipeline.py",
+    "src/MLOPs_project_auto_template_exception_and_logging/pipelines/inference_pipeline.py",
     "main.py",
     "app.py",
-    "Dockerfile",
     "deployment.yaml",
     "service.yaml",
-    "requirements.txt",
-    "README.md"
+    "template.py",
+    "README.md",
+    "src/MLOPs_project_auto_template_exception_and_logging/notebooks/use_case_name.ipynb",
 ]
 
-for filepath in list_of_files:
-    filepath = Path(filepath)
-    filedir, filename = os.path.split(filepath)
 
-    if filedir != "":
-        os.makedirs(filedir, exist_ok=True)
-        logging.info(f"Creating directory:{filedir} for the file {filename}")
-    
-    if (not os.path.exists(filepath)) or (os.path.getsize(filepath) == 0):
-        with open(filepath,'w') as f:
-            pass
-            logging.info(f"Creating empty file: {filepath}")
- 
-    else:
-        logging.info(f"{filename} is already exists")
+def scaffold(root=ROOT):
+    for relative in FILES:
+        path = root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.exists():
+            continue
+        content = "# TODO implement " + path.name
+        if path.suffix == ".ipynb":
+            content = json.dumps(
+                {"cells": [], "metadata": {}, "nbformat": 4, "nbformat_minor": 5}
+            )
+        with path.open("x", encoding="utf-8") as stream:
+            stream.write(content + "\n")
+        print(f"Created {relative}")
+
+
+if __name__ == "__main__":
+    scaffold()

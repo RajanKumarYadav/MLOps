@@ -1,0 +1,12 @@
+# Run from Session_2_Lab in a second terminal.
+# macOS / Linux
+curl -s http://127.0.0.1:5000/health
+curl -s -H "Content-Type: application/json" --data-binary "@testing/input_diabetes.json" http://127.0.0.1:5000/diabetesPrediction
+
+# Windows CMD
+curl.exe -s http://127.0.0.1:5000/health
+curl.exe -s -H "Content-Type: application/json" --data-binary "@testing/input_diabetes.json" http://127.0.0.1:5000/diabetesPrediction
+
+# Windows PowerShell
+Invoke-RestMethod http://127.0.0.1:5000/health
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:5000/diabetesPrediction -ContentType application/json -InFile testing/input_diabetes.json

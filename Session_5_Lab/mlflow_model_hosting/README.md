@@ -1,5 +1,3 @@
-# MLflow command to Run experiments
+# Training and registration
 
-mlflow run . -P random_state=42 -P max_iter=1000
-
-mlflow run . -P random_state=42 -P max_iter=1000 --experiment-name "MLflow-Project-1.0"
+Follow [Session 5](../README.md) for terminal setup, verification, troubleshooting and cleanup. This folder supplies the first three terminals. Keep the tracking server running while you register and serve the printed model version.

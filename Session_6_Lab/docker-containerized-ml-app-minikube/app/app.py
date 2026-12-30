@@ -1,44 +1,62 @@
-#Importing the Library
+import math
+from pathlib import Path
 
-
-import pandas as pd
-from flask import request
-from flask import Flask, jsonify
 import joblib
+import pandas as pd
+from flask import Flask, jsonify, request
 
-# Initialize Flask application
 app = Flask(__name__)
+model = joblib.load(Path(__file__).with_name("model_diabetes_prediction.joblib"))
+FEATURES = [
+    "Pregnancies",
+    "Glucose",
+    "BloodPressure",
+    "SkinThickness",
+    "Insulin",
+    "BMI",
+    "DiabetesPedigreeFunction",
+    "Age",
+]
 
-model = joblib.load('model_diabetes_prediction.joblib') # This can be your Model Registry/or any cloud location
+
+def validate(payload):
+    rows = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("Expected a JSON object with a non-empty 'data' array.")
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict):
+            raise TypeError(f"data[{index}] must be an object.")
+        if set(row) != set(FEATURES):
+            raise ValueError(
+                f"data[{index}] must contain exactly: {', '.join(FEATURES)}"
+            )
+        for key, value in row.items():
+            try:
+                valid = type(value) in (int, float) and math.isfinite(value)
+            except OverflowError:
+                valid = False
+            if not valid:
+                raise ValueError(f"data[{index}].{key} must be a finite number.")
+    return rows
 
 
-@app.route('/diabetesPrediction', methods=['POST'])        
-def diabetesPrediction():
-    
-            data = request.json    
-            df = pd.DataFrame(data["data"])
-          
-           #Drop if any features not required
-           #df = df.drop(['Age','TemplateID'],axis=1)
-           
-            # Dataframe Creation
-            df = df[['Pregnancies','Glucose','BloodPressure','SkinThickness','Insulin','BMI','DiabetesPedigreeFunction','Age']]
-             
-            df.Pregnancies 				= df.Pregnancies.astype('int64')               
-            df.Glucose 					= df.Glucose.astype('int64')
-            df.BloodPressure     		= df.BloodPressure.astype('int64')
-            df.SkinThickness    		= df.SkinThickness.astype('int64')
-            df.Insulin    				= df.Insulin.astype('int64')
-            df.BMI  					= df.BMI.astype('float64')
-            df.DiabetesPedigreeFunction = df.DiabetesPedigreeFunction.astype('float64')
-            df.Age   					= df.Age.astype('int64')
-     
-            input = df.iloc[:,:]
+@app.get("/health")
+def health():
+    return jsonify(status="ok")
 
-            
-            output = model.predict(input)
-            final_predictions = pd.DataFrame(list(output),columns = ["Based on your test report, the diabetes result is:"]).to_dict(orient="records")
- 
-            return jsonify(final_predictions) 
 
-app.run(debug=False,host = "0.0.0.0")   
+@app.post("/diabetesPrediction")
+def predict():
+    try:
+        rows = validate(request.get_json(silent=True))
+    except (TypeError, ValueError) as error:
+        return jsonify(error=str(error)), 400
+
+    values = model.predict(pd.DataFrame(rows, columns=FEATURES))
+    return jsonify(
+        predictions=["Positive" if value == 1 else "Negative" for value in values]
+    )
+
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=5000)

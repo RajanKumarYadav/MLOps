@@ -1,138 +1,138 @@
+# Session 6 — Deploy to Minikube
 
-# Setting Up Minikube on Windows and Running a Flask Docker Application
+**Run a health-checked API behind a Kubernetes NodePort in 45 minutes.**
 
-This guide provides step-by-step instructions to install Minikube on a local Windows machine and deploy a Flask Docker application.
+## Learning objectives
 
-## 1. Install Prerequisites
+- Load a local image into a cluster.
+- Match pod labels to a Service selector.
+- Distinguish readiness and liveness.
+- Debug and remove a deployment.
 
-### a. Install Docker Desktop
+## Flow
 
-1. Download Docker Desktop for Windows from [Docker's official site](https://www.docker.com/products/docker-desktop).
-2. Run the installer and follow the prompts.
-3. Once installed, launch Docker Desktop and ensure it's running properly.
+```text
+client -> local 8080 -> Service 80 -> ready pod 5000 -> Flask
+Deployment -> replica + CPU/memory budget + /health probes
+```
 
-### b. Install Minikube
+## Why this matters in MLOps
 
-1. Download the Minikube executable from the [Minikube releases page](https://github.com/kubernetes/minikube/releases).
-   - Look for the latest Windows release and download the `.exe` file.
-2. Add Minikube to your system’s PATH:
-   - Move the `minikube.exe` file to a directory that's in your PATH (e.g., `C:\Program Files\` or `C:\Windows\System32\`).
+Session 5 separated the model server and its client. Here you deploy the single-container design from Session 3 to learn routing and recovery before adding more services.
 
-### c. Install kubectl
+## Prerequisites and files
 
-1. Download the `kubectl` binary from the [Kubernetes releases page](https://kubernetes.io/docs/tasks/tools/install-kubectl/).
-2. Add `kubectl` to your system’s PATH, similar to Minikube.
+Docker Desktop, Minikube and kubectl. Use a local learning cluster. Build and manifest files are under `docker-containerized-ml-app-minikube/app`. See the [course setup](../README.md#setup).
 
-## 2. Start Minikube
+| File or folder | Purpose |
+| ---|--- |
+| `app.py` | Validates rows, orders features and returns labels |
+| `diabetes.csv` and `train.py` | Training data and reproducible pipeline |
+| `requirements.txt` | Python pins including Gunicorn |
+| `Dockerfile` and `.dockerignore` | Build instructions and allowed files |
+| `deployment.yaml` | One replica, probes and resource limits |
+| `service.yaml` | NodePort forwarding port 80 to 5000 |
 
-1. Open a command prompt or PowerShell.
-2. Run the following command to start Minikube with Docker as the driver:
-   ```sh
-   minikube start --driver=docker
-   ```
+## Step-by-step implementation
 
-## 3. Create a Docker Image for Flask
+Start in the repository root. Commands work in PowerShell, CMD and macOS/Linux shells unless marked. Use the activated course environment in each Python terminal.
 
-1. Create a `Dockerfile` for your Flask application. For example:
-   ```Dockerfile
-   # Use the official Python image from the Docker Hub
-   FROM python:3.9-slim
+1. Start the local cluster. Confirm the current context is `minikube` before applying anything.
 
-   # Set the working directory in the container
-   WORKDIR /app
+```sh
+cd Session_6_Lab/docker-containerized-ml-app-minikube/app
+minikube start --driver=docker
+kubectl config current-context
+kubectl get nodes
+```
 
-   # Copy the requirements file and install dependencies
-   COPY requirements.txt requirements.txt
-   RUN pip install -r requirements.txt
+2. Build, export and import the image. The archive avoids relying on your host and cluster sharing a Docker daemon. Wait for the load to finish.
 
-   # Copy the rest of the application code
-   COPY . .
+```sh
+docker build -t diabetes-prediction-app:1.0.0 .
+docker save -o diabetes-lab.tar diabetes-prediction-app:1.0.0
+minikube image load diabetes-lab.tar
+minikube image ls
+```
 
-   # Set the environment variable for Flask
-   ENV FLASK_APP=app.py
+3. Confirm the image tag appears. `IfNotPresent` lets the node use it. Readiness controls traffic, while repeated liveness failures trigger a restart. The pod requests 100m CPU and 192Mi memory and is limited to one CPU and 512Mi.
 
-   # Expose the port the app runs on
-   EXPOSE 5000
+```sh
+kubectl apply -f deployment.yaml -f service.yaml
+kubectl rollout status deployment/diabetes-prediction-app --timeout=120s
+kubectl get pods
+kubectl get service diabetes-prediction-app-service
+kubectl logs deployment/diabetes-prediction-app
+```
 
-   # Run the Flask application
-   CMD ["flask", "run", "--host=0.0.0.0"]
-   ```
+4. Expect `1/1 Running` and a NodePort. Use port forwarding for a predictable localhost address on all platforms. Leave this command running.
 
-2. Build the Docker image:
-   ```sh
-   docker build -t flask-app .
-   ```
+```sh
+kubectl port-forward service/diabetes-prediction-app-service 8080:80
+```
 
-## 4. Deploy Flask Application to Minikube
+To try the NodePort directly, run `minikube service diabetes-prediction-app-service --url` and use its printed URL while it runs. A LoadBalancer exercise would change the Service type and use `minikube tunnel`.
 
-1. Create a Kubernetes deployment YAML file, e.g., `flask-deployment.yaml`:
-   ```yaml
-   apiVersion: apps/v1
-   kind: Deployment
-   metadata:
-     name: flask-app
-   spec:
-     replicas: 1
-     selector:
-       matchLabels:
-         app: flask-app
-     template:
-       metadata:
-         labels:
-           app: flask-app
-       spec:
-         containers:
-         - name: flask-app
-           image: flask-app:latest
-           ports:
-           - containerPort: 5000
-   ```
+## Verify it works
 
-2. Create a service YAML file, e.g., `flask-service.yaml`:
-   ```yaml
-   apiVersion: v1
-   kind: Service
-   metadata:
-     name: flask-service
-   spec:
-     selector:
-       app: flask-app
-     ports:
-       - protocol: TCP
-         port: 80
-         targetPort: 5000
-     type: NodePort
-   ```
+In a second terminal at the repository root
 
-3. Apply the deployment and service files to Minikube:
-   ```sh
-   kubectl apply -f flask-deployment.yaml
-   kubectl apply -f flask-service.yaml
-   ```
+PowerShell
 
-## 5. Access the Flask Application
+```powershell
+Invoke-RestMethod http://127.0.0.1:8080/health
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8080/diabetesPrediction -ContentType application/json -InFile Session_2_Lab/testing/input_diabetes.json
+```
 
-1. Get the Minikube service URL:
-   ```sh
-   minikube service flask-service --url
-   minikube service diabetes-prediction-app-service --url
-   ```
+CMD or macOS/Linux
 
-2. Open the provided URL in your browser/Postman to access your Flask application.
+```sh
+curl -fsS http://127.0.0.1:8080/health
+curl -fsS -H "Content-Type: application/json" --data-binary "@Session_2_Lab/testing/input_diabetes.json" http://127.0.0.1:8080/diabetesPrediction
+```
 
+Expect `{"status":"ok"}` and `{"predictions":["Negative"]}`. PowerShell displays the same fields as objects.
 
+## Common errors and quick fixes
 
-## 6. Deleting the Deployment and Service
+| Symptom | Fix |
+| ---|--- |
+| ImagePullBackOff | Check the full tag in minikube image ls. Reload the archive and run `kubectl rollout restart deployment/diabetes-prediction-app`. |
+| Pod pending or restarting | Run `kubectl describe pods -l app=diabetes-prediction-app` and check events and logs. |
+| No endpoints | Match Service selector and pod labels, then check readiness. |
 
-1. Delete the deployment:
-   ```sh
-   kubectl delete -f flask-deployment.yaml
-   ```
+## Cleanup
 
-2. Delete the service:
-   ```sh
-   kubectl delete -f flask-service.yaml
-   ```
+Stop forwarding with Ctrl+C. In the manifest directory confirm your Minikube context, then run
 
-This will remove the Flask application deployment and service from your Minikube cluster.
+```sh
+kubectl delete -f service.yaml -f deployment.yaml
+minikube stop
+```
 
+Remove the generated archive with `Remove-Item diabetes-lab.tar` (PowerShell), `del diabetes-lab.tar` (CMD) or `rm diabetes-lab.tar` (macOS/Linux).
+
+## Self-check quiz and mini-challenge
+
+<details>
+<summary>1. Why import the image?</summary>
+
+The node may use a separate image store.
+
+</details>
+
+<details>
+<summary>2. What happens when readiness fails?</summary>
+
+The Service stops routing to the pod.
+
+</details>
+
+<details>
+<summary>3. Which port reaches Gunicorn?</summary>
+
+Target port 5000. Port 80 belongs to the Service.
+
+</details>
+
+**Optional challenge** Scale to two replicas and watch both become ready with kubectl get pods -w.

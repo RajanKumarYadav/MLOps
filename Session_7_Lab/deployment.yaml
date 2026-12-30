@@ -1,0 +1,2 @@
+# Exercise: adapt Session 6's Deployment for a new image named diabetes-logging:1.0.0.
+# Give the pod a unique app label, expose 5000 and use /health for both probes.
